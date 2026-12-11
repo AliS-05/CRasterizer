@@ -1,149 +1,260 @@
 #include "raylib.h"
+#include "main.h"
+
 #include <stdio.h>
 #include <stdlib.h>
+#include <math.h>
+#include <string.h>
 
 #define screenWidth 800
-#define screenHeight 450
+#define screenHeight 800
+
+float fps = 240.0;
 
 void draw_pixel(int xPos, int yPos, Color color){
-    if((xPos > screenWidth || xPos < 0) || (yPos > screenHeight || yPos < 0)){
-        printf("Trying to draw oob, skipping pixel\n");
-        return;
-    }
-    DrawPixel(xPos, yPos, color);
+	if((xPos >= screenWidth || xPos <= 0) || (yPos >= screenHeight || yPos <= 0)){
+		return;
+	}
+	DrawPixel(xPos, yPos, color);
+}
+
+void draw_pixel_thickness(int x, int y, int radius, Color color){
+	for(int r = 0; r < radius; r++){
+		for(int i = x; i < x + radius; i++){
+			draw_pixel(i, y + r, color);
+		}   
+	}
 }
 
 void draw_line(int startX, int startY, int endX, int endY, Color color){
-    int dx = endX - startX;
-    int dy = endY - startY;
+	int dx = endX - startX;
+	int dy = endY - startY;
 
-    int steps = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
+	int steps = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
 
-    if(steps == 0){
-        draw_pixel(startX, startY, color);
-        return;
-    }
+	if(steps == 0){
+		draw_pixel(startX, startY, color);
+		return;
+	}
 
-    float slopeX = (float)dx / steps;
-    float slopeY = (float)dy / steps;
-    
-    for(int i = 0; i <= steps; i++){
-        draw_pixel((int)(startX + slopeX * i), (int)(startY + slopeY * i), color);
-    }
+	float slopeX = (float)dx / steps;
+	float slopeY = (float)dy / steps;
+
+	for(int i = 0; i <= steps; i++){
+		draw_pixel((int)(startX + slopeX * i), (int)(startY + slopeY * i), color);
+	}
 }
 
 //always use xN yN not startX or startY
 void draw_triangle_wire(int x0, int y0, int x1, int y1, int x2, int y2, Color color){
-    int area2 = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
-    if (area2 == 0) return; // 'collinear', not a valid triangle
-    draw_line(x0, y0, x1, y1, color);
-    draw_line(x1, y1, x2, y2, color);
-    draw_line(x2, y2, x0, y0, color);
+	int area2 = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
+	if (area2 == 0) return; // 'collinear', not a valid triangle
+	draw_line(x0, y0, x1, y1, color);
+	draw_line(x1, y1, x2, y2, color);
+	draw_line(x2, y2, x0, y0, color);
 }
-
-typedef struct {
-    int x;
-    int y;
-} Point;
 
 //fill version
 void draw_triangle(int x0, int y0, int x1, int y1, int x2, int y2, Color color){
-    //draw_triangle_wire(x0, y0, x1, y1, x2, y2, color);
+	//draw_triangle_wire(x0, y0, x1, y1, x2, y2, color);
 
-    Point top_point;
-    if(y0 >= y1 && y0 >= y2){
-        top_point = (Point){ .x = x0, .y = y0 };
-    } else if (y1 >= y0 && y1 >= y2){
-        top_point = (Point){ .x = x1, .y = y1 };
-    } else {
-        top_point = (Point){ .x = x2, .y = y2 };
-    }
+	Point top_point;
+	if(y0 >= y1 && y0 >= y2){
+		top_point = (Point){ .x = x0, .y = y0 };
+	} else if (y1 >= y0 && y1 >= y2){
+		top_point = (Point){ .x = x1, .y = y1 };
+	} else {
+		top_point = (Point){ .x = x2, .y = y2 };
+	}
 
-    Point bottom_point;
-    if(y0 <= y1 && y0 <= y2){
-        bottom_point = (Point){ .x = x0, .y = y0 };
-    } else if (y1 <= y0 && y1 <= y2){
-        bottom_point = (Point){ .x = x1, .y = y1 };
-    } else {
-        bottom_point = (Point){ .x = x2, .y = y2 };
-    }
+	Point bottom_point;
+	if(y0 <= y1 && y0 <= y2){
+		bottom_point = (Point){ .x = x0, .y = y0 };
+	} else if (y1 <= y0 && y1 <= y2){
+		bottom_point = (Point){ .x = x1, .y = y1 };
+	} else {
+		bottom_point = (Point){ .x = x2, .y = y2 };
+	}
 
-    Point mid_point = {
-        .x = x0 + x1 + x2 - top_point.x - bottom_point.x,
-        .y = y0 + y1 + y2 - top_point.y - bottom_point.y
-    };
+	Point mid_point = {
+		.x = x0 + x1 + x2 - top_point.x - bottom_point.x,
+		.y = y0 + y1 + y2 - top_point.y - bottom_point.y
+	};
 
-    int dx = mid_point.x - top_point.x;
-    int dy = mid_point.y - top_point.y;
+	int dx = mid_point.x - top_point.x;
+	int dy = mid_point.y - top_point.y;
 
-    float top_mid_slope = (float)(mid_point.x - top_point.x) / (float)(mid_point.y - top_point.y);
-    
-    float top_bottom_slope = (float)(bottom_point.x - top_point.x) / (float)(bottom_point.y - top_point.y);
+	float top_mid_slope = (float)(mid_point.x - top_point.x) / (float)(mid_point.y - top_point.y);
 
-    float bottom_mid_slope = (float)(bottom_point.x - mid_point.x) / (float)(bottom_point.y - mid_point.y);
+	float top_bottom_slope = (float)(bottom_point.x - top_point.x) / (float)(bottom_point.y - top_point.y);
 
-    //int steps = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
-    int step = 1;
-    //top half
-    for(int i = top_point.y; i > mid_point.y; i--){
-        //x2 = x1 + (y2 - y1) / m
-        draw_line((int)(top_point.x + ((i - top_point.y) * top_bottom_slope)), i, (int)(top_point.x + ((i - top_point.y) * top_mid_slope)), i, color);
-        step++;
-    }
+	float bottom_mid_slope = (float)(bottom_point.x - mid_point.x) / (float)(bottom_point.y - mid_point.y);
 
-    //bottom half
-    for(int i = mid_point.y; i > bottom_point.y; i--){
-        draw_line((int)(mid_point.x + ((i - mid_point.y) * bottom_mid_slope)), i, (int)(top_point.x + (i - top_point.y) * top_bottom_slope), i, color);
-    }
+	//int steps = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
+	int step = 1;
+	//top half
+	for(int i = top_point.y; i > mid_point.y; i--){
+		//x2 = x1 + (y2 - y1) / m
+		draw_line((int)(top_point.x + ((i - top_point.y) * top_bottom_slope)), i, (int)(top_point.x + ((i - top_point.y) * top_mid_slope)), i, color);
+		step++;
+	}
 
+	//bottom half
+	for(int i = mid_point.y; i > bottom_point.y; i--){
+		draw_line((int)(mid_point.x + ((i - mid_point.y) * bottom_mid_slope)), i, (int)(top_point.x + (i - top_point.y) * top_bottom_slope), i, color);
+	}
+
+}
+
+//key formula for projection is x' = x/z , y' = y/z
+Point project_point(Vec3 v){
+	//old x , old y
+	float ox = v.x / v.z;
+	float oy = v.y / v.z;
+
+	//given a point x,y with range(-1,1) -> (0,2) -> (0,1) -> (0,w/h)
+	return (Point){ 
+		((ox + 1) / 2) * screenWidth ,
+		(1 - (oy + 1) / 2) * screenHeight
+	};
+	//return (Point){ .x = (int)(v.x / v.z), .y = (int)(v.y / v.z)};
+}
+
+void draw_face(Face* f){
+	for(int v = 0; v < f->num_vertices; v++){
+		Vec3 a = f->vertices[v];
+		Vec3 b = f->vertices[(v+1)%f->num_vertices];
+
+		if(a.z < 0.1f || b.z < 0.1f)
+			continue;
+
+		Point p = project_point(a);
+		Point next = project_point(b);
+
+		draw_line(p.x, p.y, next.x, next.y, RED);
+		draw_pixel_thickness(p.x, p.y, 3, RED);
+	}
+}
+
+void draw_obj(Object* obj){
+	int len = obj->num_faces;
+	for(int i = 0; i < len; i++){
+		draw_face(&obj->faces[i]);
+	}
+}
+
+//converts degrees to radians
+
+//x = 0, y = 1, z = 2 for axis , maybe add an enum later
+void rotate_obj(Object* obj, int axis, float theta){
+	//switch on axis, use rotation matrix
+	//for a rotation about the xy plane
+
+	switch(axis){
+		//rotate about x axis on yz plane, makes a cube do a barrel roll i think
+		case 0: {
+				int len = obj->num_faces;
+				for(int i = 0; i < len; i++){
+					Face f = obj->faces[i];
+					for(int v = 0; v < f.num_vertices; v++){
+
+						Vec3 old_point = f.vertices[v];
+
+						Vec3 new_point = {
+							.x = old_point.x,
+							.y = old_point.y * cos(theta) - old_point.z * sin(theta),
+							.z = old_point.y * sin(theta) + old_point.z * cos(theta),
+						};
+
+						f.vertices[v] = new_point;
+					}
+				}
+				break;
+			}
+			//rotate about y axis on xz plane, effectively turns a cube towards the screen
+		case 1: {
+				int len = obj->num_faces;
+				for(int i = 0; i < len; i++){
+					Face f = obj->faces[i];
+					for(int v = 0; v < f.num_vertices; v++){
+
+						Vec3 old_point = f.vertices[v];
+
+						Vec3 new_point = {
+							.x = old_point.x * cos(theta) - old_point.z * sin(theta) ,
+							.y = old_point.y,
+							.z = old_point.x * sin(theta) + old_point.z * cos(theta),
+						};
+
+						f.vertices[v] = new_point;
+					}
+				}
+				break;
+			}
+			//rotate about z axis on xy plane. effectively turns a square into a diamond
+		case 2: {
+				int len = obj->num_faces;
+				for(int i = 0; i < len; i++){
+					Face f = obj->faces[i];
+					for(int v = 0; v < f.num_vertices; v++){
+
+						Vec3 old_point = f.vertices[v];
+
+						Vec3 new_point = {
+							.x = old_point.x * cos(theta) - old_point.y * sin(theta) ,
+							.y = old_point.x * sin(theta) + old_point.y * cos(theta),
+							.z = old_point.z            
+						};
+
+						f.vertices[v] = new_point;
+					}
+				}
+				break;
+			}
+
+	}
 }
 
 int main(void) {
 
-    InitWindow(screenWidth, screenHeight, "hi");
+	InitWindow(screenWidth, screenHeight, "hi");
 
-    // Define the camera to look into our 3d world
-    Camera3D camera = { 0 };
-    camera.position = (Vector3){ 10.0f, 10.0f, 10.0f }; // Camera position
-    camera.target = (Vector3){ 0.0f, 0.0f, 0.0f };      // Camera looking at point
-    camera.up = (Vector3){ 0.0f, 1.0f, 0.0f };          // Camera up vector (rotation towards target)
-    camera.fovy = 45.0f;                                // Camera field-of-view Y
-    camera.projection = CAMERA_PERSPECTIVE;             // Camera projection type
+	Object* cube = load_obj("cube.obj");
 
-    Vector3 cubePosition = { 0.0f, 0.0f, 0.0f };
+	if(cube == NULL){
+		fprintf(stderr, "NULL Pointer Received for Object, exiting... \n");
+		exit(1);
+	}
 
-    //DisableCursor();                    // Limit cursor to relative movement inside the window
+	Camera3D camera = { 0 };
+	camera.position = (Vector3){ 10.0f, 10.0f, 10.0f }; // Camera position
+	camera.target = (Vector3){ 0.0f, 0.0f, 0.0f };      // Camera looking at point
+	camera.up = (Vector3){ 0.0f, 1.0f, 0.0f };          // Camera up vector (rotation towards target)
+	camera.fovy = 45.0f;                                // Camera field-of-view Y
+	camera.projection = CAMERA_PERSPECTIVE;             // Camera projection type
 
-    SetTargetFPS(60);                   // Set our game to run at 60 frames-per-second
+	Vector3 cubePosition = { 0.0f, 0.0f, 0.0f };
 
-    // Main game loop
-    while (!WindowShouldClose())        // Detect window close button or ESC key
-    {
-        UpdateCamera(&camera, CAMERA_FREE);
+	//DisableCursor();                    
 
-        if (IsKeyPressed(KEY_Z)) camera.target = (Vector3){ 0.0f, 0.0f, 0.0f };
-            BeginDrawing();
+	SetTargetFPS(fps);                   
+	float dt = (float)1 / (float)fps;
+	printf("%.6f\n", dt);
+	float dz = 1;
+	// Main game loop
+	while (!WindowShouldClose()){
+		//UpdateCamera(&camera, CAMERA_FREE);
 
-           //ClearBackground(RAYWHITE);
+		BeginDrawing();
+		ClearBackground(BLACK);
 
-            //BeginMode3D(camera);
+		dz += 1 * dt;
+		
+		draw_obj(cube);
+		rotate_obj(cube, 1, (float)0.01);
 
-            //DrawCube(cubePosition, 2.0f, 2.0f, 2.0f, RED);
-            //DrawCubeWires(cubePosition, 2.0f, 2.0f, 2.0f, MAROON);
-
-            //DrawGrid(10, 1.0f);
-            //draw_line((int)(screenWidth / 2), (int)(screenHeight / 2), 50, 0, RED);
-
-            //draw_triangle_wire(400, 50, 700, 400, 100, 400, BLUE);
-            draw_triangle(100, 50, 700, 50, 400, 400, BLUE);
-            //EndMode3D(); 
-
-            //DrawRectangle( 10, 10, 320, 93, Fade(SKYBLUE, 0.5f));
-
-            //DrawText("- Z to zoom to (0, 0, 0)", 40, 80, 10, DARKGRAY);
-
-        EndDrawing();
-    }
-    CloseWindow(); 
-    return 0;
+		EndDrawing();
+	}
+	CloseWindow(); 
+	return 0;
 }
