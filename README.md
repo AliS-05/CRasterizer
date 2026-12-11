@@ -4,6 +4,7 @@ Rotation matrix for rotating objects.
 Fixed perspective camera.
 
 Planned Additions:
+- Loading an arbitrary amount of object files. 
 - Painters Algorithm
 - A non-trivial scene, such as a room or something similar
 
