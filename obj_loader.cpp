@@ -22,7 +22,8 @@ Object* parse_vertices(std::ifstream& input_file){
 	std::string line;
 	char line_type = 'x'; //ie vertice or face
 	auto v1 = 0.0f, v2 = 0.0f, v3 = 0.0f;
-	
+	auto vertices_in_face = 0;
+
 	while(std::getline(input_file, line)){
 		
 		//ignore comments
@@ -38,10 +39,9 @@ Object* parse_vertices(std::ifstream& input_file){
 		vertices.emplace_back( Vec3(v1, v2, v3) );
 	}
 	
-
+	//do while because line already contains the first 'f' line
 	do {
 		//need to dynamically figure out how many vertices are in a face
-		auto vertices_in_face = 0;
 		std::vector<Vec3> face_vertices;
 		
 		if(!line.size())
@@ -58,9 +58,12 @@ Object* parse_vertices(std::ifstream& input_file){
 		
 		//std::vector elements
 		Face* f = (Face*)malloc(sizeof(Face));
+
 		f->vertices = (Vec3*)malloc(sizeof(Vec3) * vertices_in_face);
 		memcpy(f->vertices, face_vertices.data(), sizeof(Vec3) * vertices_in_face);
+
 		f->num_vertices = vertices_in_face;
+
 		faces.push_back(*f);
 
 		//faces.emplace_back( Face(std::move(&face_vertices), vertices_in_face) );
@@ -69,11 +72,18 @@ Object* parse_vertices(std::ifstream& input_file){
 		iss.str("");
 		iss.clear();
 		number_of_faces_in_object++;
+
 	} while(std::getline(input_file, line));
 	
-
+	
+	//allocate an object
 	Object* obj = (Object*)malloc(sizeof(Object));
-	obj->faces = &faces[0];
+
+	//allocate
+	obj->faces = (Face*)malloc((sizeof(Face) * vertices_in_face) * number_of_faces_in_object);
+
+	memcpy(obj->faces, faces.data(), (sizeof(Face) * vertices_in_face) * number_of_faces_in_object);
+
 	obj->num_faces = number_of_faces_in_object;
 
 	return obj;

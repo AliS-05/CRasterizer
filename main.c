@@ -171,7 +171,7 @@ void rotate_obj(Object* obj, int axis, float theta){
 				}
 				break;
 			}
-			//rotate about y axis on xz plane, effectively turns a cube towards the screen
+		//rotate about y axis on xz plane, effectively turns a cube towards the screen
 		case 1: {
 				int len = obj->num_faces;
 				for(int i = 0; i < len; i++){
@@ -191,7 +191,7 @@ void rotate_obj(Object* obj, int axis, float theta){
 				}
 				break;
 			}
-			//rotate about z axis on xy plane. effectively turns a square into a diamond
+		//rotate about z axis on xy plane. effectively turns a square into a diamond
 		case 2: {
 				int len = obj->num_faces;
 				for(int i = 0; i < len; i++){
@@ -219,9 +219,10 @@ int main(void) {
 
 	InitWindow(screenWidth, screenHeight, "hi");
 
-	Object* cube = load_obj("cube.obj");
+	Object* cube1 = load_obj("cube.obj");
+	Object* cube2 = load_obj("cube.obj");
 
-	if(cube == NULL){
+	if(cube1 == NULL || cube2 == NULL){
 		fprintf(stderr, "NULL Pointer Received for Object, exiting... \n");
 		exit(1);
 	}
@@ -241,6 +242,7 @@ int main(void) {
 	float dt = (float)1 / (float)fps;
 	printf("%.6f\n", dt);
 	float dz = 1;
+
 	// Main game loop
 	while (!WindowShouldClose()){
 		//UpdateCamera(&camera, CAMERA_FREE);
@@ -250,11 +252,14 @@ int main(void) {
 
 		dz += 1 * dt;
 		
-		draw_obj(cube);
-		rotate_obj(cube, 1, (float)0.01);
+		draw_obj(cube1);
+		draw_obj(cube2);
+		rotate_obj(cube1, 1, (float)0.001);
+
 
 		EndDrawing();
 	}
+
 	CloseWindow(); 
 	return 0;
 }
