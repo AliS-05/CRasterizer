@@ -106,6 +106,58 @@ void draw_triangle(int x0, int y0, int x1, int y1, int x2, int y2, Color color){
 
 }
 
+void draw_triangle_points(Point p0, Point p1, Point p2, Color color){
+	//draw_triangle_wire(x0, y0, x1, y1, x2, y2, color);
+
+	Point top_point;
+	if(p0.y >= p1.y && p0.y >= p2.y){
+		top_point = (Point){ .x = p0.x, .y = p0.y };
+	} else if (p1.y >= p0.y && p1.y >= p2.y){
+		top_point = (Point){ .x = p1.x, .y = p1.y };
+	} else {
+		top_point = (Point){ .x = p2.x, .y = p2.y };
+	}
+
+	Point bottom_point;
+	if(p0.y <= p1.y && p0.y <= p2.y){
+		bottom_point = (Point){ .x = p0.x, .y = p0.y };
+	} else if (p1.y <= p0.y && p1.y <= p2.y){
+		bottom_point = (Point){ .x = p1.x, .y = p1.y };
+	} else {
+		bottom_point = (Point){ .x = p2.x, .y = p2.y };
+	}
+
+	Point mid_point = {
+		.x = p0.x + p1.x + p2.x - top_point.x - bottom_point.x,
+		.y = p0.y + p1.y + p2.y - top_point.y - bottom_point.y
+	};
+
+	int dx = mid_point.x - top_point.x;
+	int dy = mid_point.y - top_point.y;
+
+	float top_mid_slope = (float)(mid_point.x - top_point.x) / (float)(mid_point.y - top_point.y);
+
+	float top_bottom_slope = (float)(bottom_point.x - top_point.x) / (float)(bottom_point.y - top_point.y);
+
+	float bottom_mid_slope = (float)(bottom_point.x - mid_point.x) / (float)(bottom_point.y - mid_point.y);
+
+	//int steps = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
+	int step = 1;
+	//top half
+	for(int i = top_point.y; i > mid_point.y; i--){
+		//x2 = x1 + (y2 - y1) / m
+		draw_line((int)(top_point.x + ((i - top_point.y) * top_bottom_slope)), i, (int)(top_point.x + ((i - top_point.y) * top_mid_slope)), i, color);
+		step++;
+	}
+
+	//bottom half
+	for(int i = mid_point.y; i > bottom_point.y; i--){
+		draw_line((int)(mid_point.x + ((i - mid_point.y) * bottom_mid_slope)), i, (int)(top_point.x + (i - top_point.y) * top_bottom_slope), i, color);
+	}
+
+}
+
+
 //key formula for projection is x' = x/z , y' = y/z
 Point project_point(Vec3 v){
 	//old x , old y
@@ -120,11 +172,34 @@ Point project_point(Vec3 v){
 	//return (Point){ .x = (int)(v.x / v.z), .y = (int)(v.y / v.z)};
 }
 
+//triangle fan method
+void draw_face_fill(Face* f, Color c){
+	
+	Vec3 anchor_vec = f->vertices[0];
+
+	for(int v = 1; v < f->num_vertices - 1; v++){
+		Vec3 a = f->vertices[v];
+		Vec3 b = f->vertices[v+1];
+
+		if(anchor_vec.z < 0.1f || a.z < 0.1f || b.z < 0.1f)
+			continue;
+		
+		//unfortunately wasted computation but idk how else to check all three conditions without introducing some other graphical error
+		Point anchor_point = project_point(anchor_vec);
+		Point p = project_point(a);
+		Point next = project_point(b);
+		
+		draw_triangle_points(anchor_point, p, next, c);
+
+	}
+}
+
 void draw_face(Face* f){
 	for(int v = 0; v < f->num_vertices; v++){
 		Vec3 a = f->vertices[v];
 		Vec3 b = f->vertices[(v+1)%f->num_vertices];
-
+		
+		//divide by zero check
 		if(a.z < 0.1f || b.z < 0.1f)
 			continue;
 
@@ -143,7 +218,31 @@ void draw_obj(Object* obj){
 	}
 }
 
-//converts degrees to radians
+void draw_obj_fill(Object* obj, Color c){
+	int len = obj->num_faces;
+	for(int i = 0; i < len; i++){
+		draw_face_fill(&obj->faces[i], c);
+	}
+}
+
+//NOTE untested
+void translate_obj(Object* obj, int t_x, int t_y, int t_z){
+	for(int i = 0; i < obj->num_faces; i++){
+		Face f = obj->faces[i];
+		for(int v = 0; v < f.num_vertices; v++){
+
+			Vec3 old_point = f.vertices[v];
+
+			Vec3 new_point = {
+				.x = old_point.x + t_x,
+				.y = old_point.y + t_y,
+				.z = old_point.z + t_z
+			};
+
+			f.vertices[v] = new_point;
+		}
+	}
+}
 
 //x = 0, y = 1, z = 2 for axis , maybe add an enum later
 void rotate_obj(Object* obj, int axis, float theta){
@@ -151,14 +250,14 @@ void rotate_obj(Object* obj, int axis, float theta){
 	//for a rotation about the xy plane
 
 	switch(axis){
-		//rotate about x axis on yz plane, makes a cube do a barrel roll i think
+		//rotate about x axis on yz plane
 		case 0: {
 				int len = obj->num_faces;
 				for(int i = 0; i < len; i++){
-					Face f = obj->faces[i];
-					for(int v = 0; v < f.num_vertices; v++){
+					Face* f = &obj->faces[i];
+					for(int v = 0; v < f->num_vertices; v++){
 
-						Vec3 old_point = f.vertices[v];
+						Vec3 old_point = f->vertices[v];
 
 						Vec3 new_point = {
 							.x = old_point.x,
@@ -166,19 +265,19 @@ void rotate_obj(Object* obj, int axis, float theta){
 							.z = old_point.y * sin(theta) + old_point.z * cos(theta),
 						};
 
-						f.vertices[v] = new_point;
+						f->vertices[v] = new_point;
 					}
 				}
 				break;
 			}
-		//rotate about y axis on xz plane, effectively turns a cube towards the screen
+		//rotate about y axis on xz plane
 		case 1: {
 				int len = obj->num_faces;
 				for(int i = 0; i < len; i++){
-					Face f = obj->faces[i];
-					for(int v = 0; v < f.num_vertices; v++){
+					Face* f = &obj->faces[i];
+					for(int v = 0; v < f->num_vertices; v++){
 
-						Vec3 old_point = f.vertices[v];
+						Vec3 old_point = f->vertices[v];
 
 						Vec3 new_point = {
 							.x = old_point.x * cos(theta) - old_point.z * sin(theta) ,
@@ -186,19 +285,19 @@ void rotate_obj(Object* obj, int axis, float theta){
 							.z = old_point.x * sin(theta) + old_point.z * cos(theta),
 						};
 
-						f.vertices[v] = new_point;
+						f->vertices[v] = new_point;
 					}
 				}
 				break;
 			}
-		//rotate about z axis on xy plane. effectively turns a square into a diamond
+		//rotate about z axis on xy plane. 
 		case 2: {
 				int len = obj->num_faces;
 				for(int i = 0; i < len; i++){
-					Face f = obj->faces[i];
-					for(int v = 0; v < f.num_vertices; v++){
+					Face* f = &obj->faces[i];
+					for(int v = 0; v < f->num_vertices; v++){
 
-						Vec3 old_point = f.vertices[v];
+						Vec3 old_point = f->vertices[v];
 
 						Vec3 new_point = {
 							.x = old_point.x * cos(theta) - old_point.y * sin(theta) ,
@@ -206,7 +305,7 @@ void rotate_obj(Object* obj, int axis, float theta){
 							.z = old_point.z            
 						};
 
-						f.vertices[v] = new_point;
+						f->vertices[v] = new_point;
 					}
 				}
 				break;
@@ -248,14 +347,15 @@ int main(void) {
 		//UpdateCamera(&camera, CAMERA_FREE);
 
 		BeginDrawing();
-		ClearBackground(BLACK);
+		ClearBackground( BLACK );
 
 		dz += 1 * dt;
 		
-		draw_obj(cube1);
-		draw_obj(cube2);
-		rotate_obj(cube1, 1, (float)0.001);
+		draw_obj_fill(cube1, RED);
+		rotate_obj(cube1, 1, (float)0.005);
 
+		draw_obj_fill(cube2, BLUE);
+		rotate_obj(cube2, 2, (float)0.0025);
 
 		EndDrawing();
 	}
