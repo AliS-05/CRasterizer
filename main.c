@@ -1,4 +1,3 @@
-#include "raylib.h"
 #include "main.h"
 
 #include <stdio.h>
@@ -172,8 +171,12 @@ Point project_point(Vec3 v){
 	//return (Point){ .x = (int)(v.x / v.z), .y = (int)(v.y / v.z)};
 }
 
+void painters_alg(Vec3* vertices, int num_verts){
+	
+}
+
 //triangle fan method
-void draw_face_fill(Face* f, Color c){
+void draw_face_fill(Face* f){
 	
 	Vec3 anchor_vec = f->vertices[0];
 
@@ -189,7 +192,7 @@ void draw_face_fill(Face* f, Color c){
 		Point p = project_point(a);
 		Point next = project_point(b);
 		
-		draw_triangle_points(anchor_point, p, next, c);
+		draw_triangle_points(anchor_point, p, next, f->material);
 
 	}
 }
@@ -218,10 +221,16 @@ void draw_obj(Object* obj){
 	}
 }
 
-void draw_obj_fill(Object* obj, Color c){
+void draw_obj_fill(Object* obj){
 	int len = obj->num_faces;
 	for(int i = 0; i < len; i++){
-		draw_face_fill(&obj->faces[i], c);
+		draw_face_fill(&obj->faces[i]);
+	}
+}
+
+void draw_scene(Scene* s){
+	for(int o = 0; o < s->num_objects; o++){
+		draw_obj_fill(&s->objects[o]);
 	}
 }
 
@@ -317,14 +326,13 @@ void rotate_obj(Object* obj, int axis, float theta){
 int main(void) {
 
 	InitWindow(screenWidth, screenHeight, "hi");
+	
+	Scene* test_scene = load_file("test_scene.obj");
 
-	Object* cube1 = load_obj("cube.obj");
-	Object* cube2 = load_obj("cube.obj");
-
-	if(cube1 == NULL || cube2 == NULL){
-		fprintf(stderr, "NULL Pointer Received for Object, exiting... \n");
-		exit(1);
-	}
+	//if(cube1 == NULL || cube2 == NULL){
+	//	fprintf(stderr, "NULL Pointer Received for Object, exiting... \n");
+	//	exit(1);
+	//}
 
 	Camera3D camera = { 0 };
 	camera.position = (Vector3){ 10.0f, 10.0f, 10.0f }; // Camera position
@@ -347,15 +355,11 @@ int main(void) {
 		//UpdateCamera(&camera, CAMERA_FREE);
 
 		BeginDrawing();
-		ClearBackground( BLACK );
+		ClearBackground(BLACK);
 
 		dz += 1 * dt;
 		
-		draw_obj_fill(cube1, RED);
-		rotate_obj(cube1, 1, (float)0.005);
-
-		draw_obj_fill(cube2, BLUE);
-		rotate_obj(cube2, 2, (float)0.0025);
+		draw_scene(test_scene);
 
 		EndDrawing();
 	}
