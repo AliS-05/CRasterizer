@@ -4,11 +4,16 @@ Rotation matrix for rotating objects.
 Fixed perspective camera.
 
 Planned Additions:
-- Loading an arbitrary amount of object files. 
 - Painters Algorithm
 - A non-trivial scene, such as a room or something similar
 
+A small scene of objects.
+
+<img width="800" height="824" alt="image" src="https://github.com/user-attachments/assets/67513592-8491-4ade-b7bb-959ab800bf55" />
+
+
 A 3D cube. (It spins, see this video : https://www.youtube.com/watch?v=qjWkNZ0SXfo)
+
 <img width="808" height="810" alt="image" src="https://github.com/user-attachments/assets/902af126-f0a2-4ad9-901f-b2da646d68c1" />
 
 Some triangles.
