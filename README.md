@@ -7,6 +7,11 @@ Planned Additions:
 - Painters Algorithm
 - A non-trivial scene, such as a room or something similar
 
+A room scene.
+
+<img width="797" height="820" alt="image" src="https://github.com/user-attachments/assets/7d4f3d51-cfaf-4747-97fd-38e86c97fca7" />
+
+
 A small scene of objects.
 
 <img width="800" height="824" alt="image" src="https://github.com/user-attachments/assets/67513592-8491-4ade-b7bb-959ab800bf55" />
