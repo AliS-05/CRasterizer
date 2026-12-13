@@ -327,7 +327,7 @@ int main(void) {
 
 	InitWindow(screenWidth, screenHeight, "hi");
 	
-	Scene* test_scene = load_file("test_scene.obj");
+	Scene* test_scene = load_file("room.obj");
 
 	//if(cube1 == NULL || cube2 == NULL){
 	//	fprintf(stderr, "NULL Pointer Received for Object, exiting... \n");
